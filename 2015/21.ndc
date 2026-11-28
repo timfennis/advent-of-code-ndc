@@ -15,7 +15,7 @@ fn sim(p_hp, p_attack, p_armor, b_hp, b_attack, b_armor) {
     }
 }
 
-let p1, p2 = Inf, -Inf;
+let p1, p2 = 2^62, -(2^62);
 for w in ww {
     for a in aa {
         for r1 in rr {

@@ -5,24 +5,29 @@ let grid = input.lines;
 let width = grid[0].len;
 let height = grid.len;
 
-let start, end = (), ();
+let start, end = None, None;
 for r in (0..height), c in (0..width) {
     if grid[r][c] == "S" {
-        start = (r, c);
+        start = Some((r, c));
     } else if grid[r][c] == "E" {
-        end = (r, c);
-    } 
+        end = Some((r, c));
+    }
 }
 
 fn dfs(start) {
     let que = Deque();
-    que.push_back((start, 0));
-    let seen = %{:Inf, start: 0};
+    que.push_back((start, Number(0)));
+    let seen = %{:Number(Inf), start: 0};
     while que.len > 0 {
         let cur, dist = que.pop_front;
         for dir in nb4 {
             let next = cur + dir;
-            if next not in seen and next[0] >= 0 and next[0] < height and next[1] >= 0 and next[1] < width and grid[next[0]][next[1]] != "#" {
+            if next not in seen
+                and next[0] >= 0
+                and next[0] < height
+                and next[1] >= 0
+                and next[1] < width
+                and grid[next[0]][next[1]] != "#" {
                 seen[next] = dist + 1;
                 que.push_back((next, dist + 1));
             }
@@ -32,7 +37,7 @@ fn dfs(start) {
     return seen;
 }
 
-let locs = dfs(end);
+let locs = dfs(end.unwrap());
 
 let cheats = %{:fn() => %{}};
 
@@ -46,7 +51,7 @@ for from, from_cost in locs {
                     let to_cost = locs[to];
                     if (from_cost - to_cost - search_dist) >= 100 {
                         cheats[search_dist].insert((from, to));
-                    } 
+                    }
                 }
             }
         }

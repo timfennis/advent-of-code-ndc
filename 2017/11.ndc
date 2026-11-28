@@ -34,20 +34,10 @@ fn solve(instructions) {
     best max= dist(cur);
   }
 
-  let d = dist(cur);
-
-  print("cur:", cur);
-  print("dist:", d, best);
-
-  d, best
+  dist(cur), best
 }
 
-// assert_eq(solve("ne,ne,ne"), 3);
-// assert_eq(solve("ne,ne,sw,sw"), 0);
-// assert_eq(solve("ne,ne,s,s"), 2);
-// assert_eq(solve("se,sw,se,sw,sw"), 3);
-
-solve(ins);
+solve(ins).unlines.print;
 
 
 

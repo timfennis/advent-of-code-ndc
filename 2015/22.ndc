@@ -10,10 +10,10 @@ pure fn sim(p_turn, p_health, p_mana, p_armor_t, p_poison_t, p_charge_t, p_spent
     }
 
     if p_health <= 0 {
-        return Inf;
+        return Number(Inf);
     }
 
-    let best = Inf;
+    let best = Number(Inf);
 
     let new_mana = if p_charge_t > 0 { p_mana + 101 } else { p_mana };
 
