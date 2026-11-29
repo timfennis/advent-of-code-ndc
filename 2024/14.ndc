@@ -6,7 +6,7 @@ let height = 103;
 let robots = [];
 
 for line in input.lines {
-	let px, py, vx, vy = line.signed_nums;
+	let px, py, vx, vy = line.nums;
 	robots.push((px, py, vx, vy));
 }
 
