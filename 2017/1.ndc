@@ -1,0 +1,13 @@
+let input = read_stdin().trim;
+
+// Part 1
+fn sum_eq(l) => l.fold(0, fn(a, x) => if x[0] == x[1] { a + int(x[0]) } else { a });
+
+input.circular_pairwise.sum_eq.print;
+
+// Part 2
+let half = input.len \ 2;
+let input_2 = input[half..] <> input[0..half];
+input.zip(input_2).sum_eq.print;
+
+

@@ -1,0 +1,44 @@
+let input = read_stdin().lines;
+
+fn build_graph() {
+    let graph = %{};
+
+    pure fn solve(node) {
+        if node.all(is_digit) {
+            int(node)
+        } else {
+            graph[node]()
+        }
+    }
+
+    for line in input {
+        let from, to = line.split_once(" -> ");
+        graph[to] = if "AND" in from {
+            let a, _, c = from.split();
+            fn() => solve(a) & solve(c)
+        } else if "OR" in from {
+            let a, _, c = from.split;
+            fn() => solve(a) | solve(c)
+        } else if "RSHIFT" in from {
+            let a, _, c = from.split;
+            fn() => solve(a) >> solve(c)
+        } else if "LSHIFT" in from {
+            let a, _, c = from.split;
+            fn() => solve(a) << solve(c)
+        } else if "NOT" in from {
+            let _, a = from.split;
+            fn() => ~solve(a)
+        } else {
+            fn() => solve(from)
+        }
+    }
+    graph
+}
+// Part 1
+let p1 = build_graph()["a"]();
+
+// Part 2
+let g = build_graph();
+g["b"] = fn() => p1;
+let p2 = g["a"]();
+print(p1, p2);

@@ -1,0 +1,24 @@
+let input = read_stdin().lines;
+
+fn decode(input) {
+    let idx, count = 1, 0;
+    while idx < input.len - 1 {
+        count += 1;
+        idx += if input[idx] == "\\" {
+            if input[idx + 1] == "x" { 4 } else { 2 } 
+        } else {
+            1
+        }
+    }
+    count
+}
+
+fn encode(input) {
+    input.fold(2, fn(a, b) => a + if b in "\"\\" { 2 } else { 1 })
+}
+let tot = input.map(len).sum;
+let dec = input.map(decode).sum;
+let enc = input.map(encode).sum;
+
+print(tot - dec);
+print(enc - tot);

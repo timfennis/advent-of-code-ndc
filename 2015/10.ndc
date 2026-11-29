@@ -1,0 +1,35 @@
+// let input = read_stdin().trim;
+
+pure fn solve(input, iter) {
+
+    if iter == 0 { 
+        print(input);
+        return input.len 
+    }
+
+    if input == "" { 
+        print("TEST");
+        return 0; 
+    }
+
+    let total = 0;
+    let head = input[0];
+    let count = 1;
+
+    for c in input[1..] {
+        if c == head { 
+            count += 1; 
+        } else { 
+            total += solve(count <> head, iter - 1);
+            head = c;
+            count = 1;
+        }
+    }
+    
+    return total;
+}
+
+solve("1", 4);
+// solve("1321131112", 40).print;
+// solve(input, 40).print;
+// solve(input, 50).print;

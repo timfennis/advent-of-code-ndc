@@ -1,0 +1,6 @@
+fn inv(x) {
+    print("invoke");
+    x + 3
+}
+
+print(100 in (1..).map(inv).filter(fn(x) => x > 10));

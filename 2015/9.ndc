@@ -1,0 +1,21 @@
+let graph = %{};
+
+for from, _, to, _, dist in read_stdin().lines.map(split) {
+    graph[from, to] = int(dist);
+    graph[to, from] = int(dist);
+}
+
+let dest = %{ from for (from, _), _ in graph }.keys;
+
+let lo, hi = (2^62), -(2^62);
+for combination in dest.permutations(dest.len) {
+    let length = combination
+        .pairwise(fn(from, to) => graph[from, to])
+        .sum;
+
+    lo min= length;
+    hi max= length;
+}
+
+print(lo);
+print(hi);

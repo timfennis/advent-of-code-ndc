@@ -1,0 +1,6 @@
+let input = read_stdin();
+
+assert(false);
+while true {
+    print("test");
+}

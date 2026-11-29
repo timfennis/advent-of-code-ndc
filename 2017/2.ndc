@@ -1,0 +1,11 @@
+let input = read_stdin();
+input.lines.map(nums)
+    .map(fn(x) => abs_diff(x.min, x.max)).sum.print;
+    
+input.lines.map(nums)
+    .map(fn(x) { 
+        let pair = x.combinations(2).find(fn(p) => p.max % p.min == 0);
+        pair.max \ pair.min
+     })
+    .sum
+    .print;
