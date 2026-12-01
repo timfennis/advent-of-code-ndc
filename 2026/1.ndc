@@ -1,0 +1,3 @@
+let input = read_stdin().nums.frequencies.list.sorted_by(fn(a, b) => a[1] >=< b[1]);
+print(input[0..3].map(first).product);
+print(input[-3..].map(first).product);
