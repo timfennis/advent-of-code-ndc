@@ -1,0 +1,23 @@
+let input = read_stdin().trim;
+let pat = "roygbv";
+let pat_len = pat.len;
+
+pure fn dist(a, b) {
+    let a = pat.locate(a);
+    let b = pat.locate(b);
+    if b > a { b - a }
+    else { pat_len - (a - b) }
+}
+
+// Part 1
+("r" <> input).pairwise(dist).sum.print;
+
+// Part 2
+let m, cur, p2 = input.frequencies, "r", 0;
+while not m.is_empty {
+    let next, dist = m.keys.map(fn(k) => (k, dist(cur, k))).max_by_key(last);
+    p2 += (m.remove?(next).unwrap() - 1) * 6 + dist;
+    cur = next;
+}
+
+print(p2);
