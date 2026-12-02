@@ -1,0 +1,27 @@
+let input = read_stdin().trim;
+let pat = "roygbv";
+
+fn solve(input) {
+    let idx = 1;
+
+    for c in input {
+        while pat[idx % pat.len] != c {
+            idx += 1;
+        }
+        idx += 1;
+    }
+
+    idx - 1
+}
+
+fn part2(input) {
+    let out = 0;
+    for pat2 in pat.permutations {
+        let input = input.sorted_by_key(fn(x) => pat2.locate(x)); 
+        out max= solve(input);
+    }
+    return out;
+}
+
+solve(input).print; // 3697
+part2(input).print; // 6109

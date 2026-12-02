@@ -1,0 +1,3 @@
+let xs = read_stdin().nums.frequencies.sorted_by_key(last).map(first);
+xs[-3..].product.print;
+xs[0..3].product.print;
