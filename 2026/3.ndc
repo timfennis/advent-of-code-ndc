@@ -1,0 +1,42 @@
+let input = read_stdin().lines;
+
+let xs = %{};
+let p1 = 0;
+for ay, line in input.enumerate {
+    for ax, c1 in line.enumerate, if c1 == "#" {
+        xs.insert((ay, ax));
+    }
+}
+
+let p1 = %{};
+let p2 = %{};
+
+for (ay, ax), (by, bx) in xs.combinations(2) {
+    let a = (ay, ax);
+    let b = (by, bx);
+
+    if ay == by and ax != bx {
+        let l = abs_diff(bx, ax);
+
+        let c = (ay + l, ax);
+        let d = (ay + l, bx);
+
+        if c in xs and d in xs {
+            p1.insert((a, b, c, d).sorted);
+        }
+    }
+
+    // part 2
+    let v1 = b - a;
+    let v2 = (-v1[1], v1[0]);
+
+    let c = a + v2;
+    let d = c + v1;
+
+    if c in xs and d in xs {
+        p2.insert((a, b, c, d).sorted);
+    }
+}
+
+print(p1.len);
+print(p2.len);
