@@ -1,0 +1,11 @@
+fn min_length(target: String) {
+    (1..=target.len).first(fn(l) {
+        (0..l).all(fn(idx) {
+            (target[(idx..).step_by(l)].set - %{"?"}).len <= 1
+        })
+    })
+}
+
+let input = read_stdin().lines;
+input.map(min_length).sum.print;
+input.join("").min_length.print;
