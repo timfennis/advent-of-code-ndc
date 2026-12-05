@@ -1,0 +1,65 @@
+let input = read_stdin();
+
+fn octal(n: Int) -> Int {
+    if n < 8 { n } else { int(octal(n \ 8) <> string(n % 8)) }
+}
+
+fn replace(a: Int, b: Int) {
+    fn(x: Int) => string(x).replace(string(a), string(b)).int
+}
+
+fn bksp(n: Int) {
+    if (n < 10) { n } else { string(n)[0..-1].int }
+}
+
+fn mul_by(n: Int) {
+    fn(a: Int) => a * n
+}
+
+fn div_by(n: Int) {
+    fn(a: Int) => a / n
+}
+
+fn append_num(n: Int) {
+    fn(a: Int) => a * 10 + n
+}
+
+let buttons = [];
+for part in input.split() {
+    let ns = part.nums;
+    if "*" in part {
+        buttons.push(mul_by(ns.first));
+    } else if "/" in part {
+        buttons.push(div_by(ns.first));
+    } else if "->" in part {
+        buttons.push(replace(ns.first, ns.last));
+    } else if ns.len == 1 {
+        buttons.push(append_num(ns.first));
+    } else if "bksp" in part {
+        buttons.push(bksp);
+    } else if "oct" in part {
+        buttons.push(octal);
+    } else {
+        panic("unreachable")
+    }
+}
+
+let seen, seen3 = %{}, %{};
+let q = Deque();
+q.push_back((0, 0));
+
+while not q.is_empty {
+    let n, d = q.pop_front();
+    if d <= 3 { seen3.insert(n); }
+    seen.insert(n);
+
+    for f in buttons {
+        let next = f(n);
+        if next < 10_000 and next not in seen {
+            q.push_back((next, d + 1));
+        }
+    }
+}
+
+print(seen3.sum);
+print(seen.sum);
