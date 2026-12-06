@@ -39,8 +39,6 @@ for part in input.split() {
         buttons.push(bksp);
     } else if "oct" in part {
         buttons.push(octal);
-    } else {
-        panic("unreachable")
     }
 }
 

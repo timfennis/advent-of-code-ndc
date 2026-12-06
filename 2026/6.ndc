@@ -1,0 +1,147 @@
+let input = read_stdin().lines;
+let graph = %{:fn() => []};
+for line in input {
+    let ns = line.unsigned_nums;
+    graph[ns[0]] ++= ns[1..];
+    for n in ns[1..] {
+        graph[n].push(ns[0]);
+    }
+}
+
+fn find_center_id(graph: %{Int: [Int]}) {
+    let start_ids = graph.filter(fn(x) => x[1].len() == 2).map(first);
+    let queue = Deque();
+
+    for s in start_ids.map(fn(x) => (x, 0)) {
+        queue.push_back(s);
+    }
+
+    let seen = %{};
+
+    while not queue.is_empty {
+        let cur, depth = queue.pop_front();
+        depth += 1;
+
+        for next in graph[cur] {
+            if next not in seen or seen[next] > (depth) {
+                seen[next] = depth;
+                queue.push_back((next, depth));
+            }
+        }
+    }
+
+    return seen.max_by_key(fn(x) => x[1]).first;
+}
+
+// Part 2
+fn find_coordinate(graph: %{Int: [Int]}, search) {
+    let start_coordinates = graph.filter(fn(x) => x[1].len() == 2).map(first);
+    let start = graph.find(fn(x) => x[1].len == 2)[0];
+
+    // from start there are 2 ways to go
+    let down, right = graph[start];
+    let dv = (1, 0);
+    let rv = (0, 1);
+
+    let grid = %{start: (0, 0)};
+    let cur = 0, 0;
+
+    // follow down
+    fn follow(cur_id, v) {
+        let cur = (0, 0) + v;
+        while graph[cur_id].len >= 2 {
+            cur += v;
+            grid[cur_id] = cur;
+
+            // find the next down
+            let next_candidates = graph[cur_id].filter(fn(x) => graph[x].len <= 3 and x not in grid);
+            if next_candidates.len == 1 {
+                cur_id = next_candidates[0];
+            } else {
+                return cur_id;
+            }
+
+            if cur_id in start_coordinates {
+                grid[cur_id] = cur + v;
+                return cur_id;
+            }
+        }
+
+        panic("should not happen");
+    }
+
+    let end_at = follow(down, dv);
+    let cont = graph[end_at].first(fn(x) => x not in grid);
+    let end_at = follow(cont, rv);
+    let cont = graph[end_at].first(fn(x) => x not in grid);
+    follow(cont, -dv);
+
+    let end_at = follow(right, rv);
+    // The entire parimeter should be filled in now so next we can BFS the grid
+    let q = Deque();
+    q.push_back(start_coordinates[0]); // start in 0,0 again
+    let seen = %{start_coordinates[0]};
+
+    while not q.is_empty() {
+        let id = q.pop_front();
+        for n in graph[id] {
+            if n not in seen {
+                seen.insert(n);
+                if n not in grid {
+                    let my_x = 0;
+                    let my_y = 0;
+                    for my_nb in graph[n] {
+                        my_x max= grid.get?(my_nb).unwrap_or((0, 0))[0];
+                        my_y max= grid.get?(my_nb).unwrap_or((0, 0))[1];
+                    }
+                    grid[n] = (my_x, my_y);
+                }
+                q.push_back(n);
+            }
+        }
+    }
+
+    let id1_pos = (47, 30);
+    let id2_pos = (29, 59);
+    let id3_pos = (56, 35);
+
+    fn translate(grid: %{Int: (Int, Int)}, vec: (Int, Int)) {
+        %{id: pos + vec for id, pos in grid}
+    }
+
+    fn flip_y(grid: %{Int: (Int, Int)}) {
+        %{id: (40 - y, x) for id, (y, x) in grid}
+    }
+
+    fn flip_x(grid: %{Int: (Int, Int)}) {
+        %{id: (y, 40 - x) for id, (y, x) in grid}
+    }
+
+    // translate into the coordinate space of 1
+
+    fn test(grid) {
+        let ng = grid.translate(id1_pos - grid[1]);
+        assert_eq(ng[1], id1_pos);
+        if ng[2] == id2_pos and ng[3] == id3_pos {
+            Some(ng[search])
+        } else {
+            None
+        }
+    }
+
+    for ops in [[], [flip_y], [flip_x], [flip_y, flip_x]] {
+        let grid = deepcopy(grid);
+        for op in ops {
+            grid = op(grid);
+        }
+        let result = test(grid);
+        if result.is_some {
+            return result;
+        }
+    }
+
+    return None;
+}
+
+graph.find_center_id().print;
+graph.find_coordinate(2026).unwrap.print;
