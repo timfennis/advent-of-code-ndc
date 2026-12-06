@@ -44,11 +44,10 @@ fn find_coordinate(graph: %{Int: [Int]}, search) {
     let rv = (0, 1);
 
     let grid = %{start: (0, 0)};
-    let cur = 0, 0;
 
     // follow down
-    fn follow(cur_id, v) {
-        let cur = (0, 0) + v;
+    fn follow(cur_id,  v) {
+        let cur = (0, 0);
         while graph[cur_id].len >= 2 {
             cur += v;
             grid[cur_id] = cur;
@@ -58,26 +57,22 @@ fn find_coordinate(graph: %{Int: [Int]}, search) {
             if next_candidates.len == 1 {
                 cur_id = next_candidates[0];
             } else {
-                return cur_id;
+                return;
             }
 
             if cur_id in start_coordinates {
                 grid[cur_id] = cur + v;
-                return cur_id;
+                return;
             }
         }
 
         panic("should not happen");
     }
 
-    let end_at = follow(down, dv);
-    let cont = graph[end_at].first(fn(x) => x not in grid);
-    let end_at = follow(cont, rv);
-    let cont = graph[end_at].first(fn(x) => x not in grid);
-    follow(cont, -dv);
+    follow(down, dv);
+    follow(right, rv);
 
-    let end_at = follow(right, rv);
-    // The entire parimeter should be filled in now so next we can BFS the grid
+    // The top and left are filled in, now we can BFS the rest
     let q = Deque();
     q.push_back(start_coordinates[0]); // start in 0,0 again
     let seen = %{start_coordinates[0]};
@@ -109,16 +104,15 @@ fn find_coordinate(graph: %{Int: [Int]}, search) {
         %{id: pos + vec for id, pos in grid}
     }
 
-    fn flip_y(grid: %{Int: (Int, Int)}) {
-        %{id: (40 - y, x) for id, (y, x) in grid}
-    }
-
     fn flip_x(grid: %{Int: (Int, Int)}) {
         %{id: (y, 40 - x) for id, (y, x) in grid}
     }
 
-    // translate into the coordinate space of 1
+    fn rotate90(grid: %{Int: (Int, Int)}) {
+        %{id: pos.rot90 for id, pos in grid }
+    }
 
+    // translate into the coordinate space of 1
     fn test(grid) {
         let ng = grid.translate(id1_pos - grid[1]);
         assert_eq(ng[1], id1_pos);
@@ -129,15 +123,16 @@ fn find_coordinate(graph: %{Int: [Int]}, search) {
         }
     }
 
-    for ops in [[], [flip_y], [flip_x], [flip_y, flip_x]] {
-        let grid = deepcopy(grid);
-        for op in ops {
-            grid = op(grid);
+    for _ in 0..2 {
+        for _ in 0..4 {
+            let result = test(grid);
+            if result.is_some {
+                return result;
+            }
+
+            grid = grid.rotate90;
         }
-        let result = test(grid);
-        if result.is_some {
-            return result;
-        }
+        grid = grid.flip_x;
     }
 
     return None;
