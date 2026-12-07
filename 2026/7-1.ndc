@@ -1,0 +1,58 @@
+let input = read_stdin().lines;
+
+let g: %{String: [fn() -> (Int, Int)]} = %{:fn() => []};
+
+fn solve(l) {
+    l[randi(0, l.len)]()
+}
+
+for line in input {
+    if "between" in line {
+        let tar, _, _, a, _, b = line.split();
+        g[tar].push(fn() {
+            print("resolving", a, b);
+            (solve(g[a]) + solve(g[b])) / 2
+        });
+
+        g[b].push(fn() {
+            print("resolving", tar, b);
+            let p1 = solve(g[tar]);
+            let p2 = solve(g[b]);
+            let ph = max(p1, p2);
+            let pl = min(p1, p2);
+            let d = ph - pl;
+            pl + 2 * d
+        });
+
+        g[a].push(fn() {
+            print("resolving", tar, a)
+            let p1 = solve(g[tar]);
+            let p2 = solve(g[a]);
+            let ph = max(p1, p2);
+            let pl = min(p1, p2);
+            let d = ph - pl;
+            pl + 2 * d
+        });
+    } else if "from" in line {
+        let src = line.split().last;
+        let tar = line.split().first;
+        let x, y = line.nums();
+        g[tar].push(fn() {
+            print("resolving", src);
+            solve(g[src]) + (x, y)
+        });
+        g[src].push(fn() {
+            print("resolving", tar);
+            solve(g[tar]) - (x, y) // TODO: is this correct?!
+        });
+    } else if "at" in line {
+        let tar = line.split().first;
+        let x, y = line.nums();
+        g[tar].push(fn() => (x, y))
+    } else {
+        panic(line);
+    }
+}
+
+// g["SHOVEL"]().print;
+solve(g["X"]).print;

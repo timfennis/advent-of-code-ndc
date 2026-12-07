@@ -1,0 +1,44 @@
+let input = read_stdin().trim.lines;
+
+let vars = %{};
+let constraints = [];
+
+fn make(var: String) {
+    var = var.trim;
+    if (var <> "_x") not in vars {
+        vars[var <> "_x"] = real_var(var <> "_x");
+        vars[var <> "_y"] = real_var(var <> "_y");
+    }
+    (vars[var <> "_x"], vars[var <> "_y"])
+}
+
+for line in input {
+    if "between" in line {
+        let v1, _, _, v2, _, v3 = line.split;
+        let v1 = make(v1);
+        let v2 = make(v2);
+        let v3 = make(v3);
+
+        constraints.push((2 * v1) == (v2 + v3));
+    } else if "from" in line {
+        let v1, v2 = line.split.first, line.split.last;
+        let v1 = make(v1);
+        let v2 = make(v2);
+        let x, y = line.nums;
+
+        constraints.push(v2 + (x, y) == v1);
+    } else if "at" in line {
+        let x, y = line.nums;
+        let var = make(line.split.first);
+        constraints.push(var == (x, y));
+    }
+}
+
+let model = solve(constraints);
+if model.is_some() {
+    let model = model.unwrap;
+    print(model[vars["SHOVEL_x"]] <> "," <> model[vars["SHOVEL_y"]]); // 17517,15487
+    print(model[vars["X_x"]] <> "," <> model[vars["X_y"]]);
+} else {
+    unsat_core(constraints).map(fn(idx) => constraints[idx]).unlines.print;
+}

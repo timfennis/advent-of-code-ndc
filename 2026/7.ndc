@@ -1,0 +1,69 @@
+let input = read_stdin().lines;
+
+fn between(p1, p2) {
+    let ph = max(p1, p2);
+    let pl = min(p1, p2);
+    let d = ph - pl;
+    pl + 2 * d
+}
+
+let g = %{};
+let last = 0;
+
+for r in (1..) {
+    let missed = %{};
+
+    for line in input {
+        if "between" in line {
+            let tar, _, _, a, _, b = line.split();
+            if tar in g and a in g {
+                g[b] = between(g[tar], g[a]);
+            } else if a in g and b in g {
+                g[tar] = (g[a] + g[b]) / 2
+            } else if tar in g and b in g {
+                g[a] = between(g[tar], g[b]);
+            } else {
+                if a not in g { missed.insert(a); }
+                if b not in g { missed.insert(b); }
+                if tar not in g { missed.insert(tar); }
+            }
+        } else if "from" in line {
+            let src = line.split().last;
+            let tar = line.split().first;
+            let x, y = line.nums();
+
+            if src in g {
+                g[tar] = g[src] + (x, y);
+            } else if tar in g {
+                g[src] = g[tar] - (x, y);
+            } else {
+
+                if src not in g { missed.insert(src); }
+                if tar not in g { missed.insert(tar); }
+            }
+        } else if "at" in line {
+            let tar = line.split().first;
+            let x, y = line.nums();
+            g[tar] = (x, y)
+        } else {
+            panic(line);
+        }
+    }
+
+    if g.len == last {
+        missed.unlines.print;
+        print("We got stuck");
+        break;
+    } else {
+        last = g.len;
+    }
+    print(r, "SHOVEL" in g, "X" in g, "len:", g.len)
+    if "X" in g {
+        print(g["X"])
+        break;
+    }
+}
+
+//["HSCWS", "FDBKF", "FGMS"].map(fn(x) => (x, g.get?(x))).unlines.print;
+
+input.filter(fn(x) => "from" in x and x.split.first not in g).unlines.print;
