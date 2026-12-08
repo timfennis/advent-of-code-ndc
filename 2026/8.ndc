@@ -1,0 +1,32 @@
+let input = read_stdin().lines;
+
+let string = input[0].split.last;
+let start_pos = input[1].nums.first;
+let pass_len = input[2].nums.first;
+
+fn solve(seed: String, pos: Int) {
+    if pos < seed.len {
+        return seed[pos];
+    }
+
+    let ll = seed.len;
+    let i = 1;
+
+    // There must be a mathematical way to do this
+    while (ll + i) <= pos {
+        ll += i;
+        i += 1;
+    }
+
+    // I simplified my code afterwards and I have no clue what it does anymore
+    return solve(seed, (i + i - 2) - (pos - ll));
+}
+
+
+assert_eq(solve("abcde", 0), "a");
+assert_eq(solve("abcde", 5), "a");
+assert_eq(solve("abcde", 6), "c");
+assert_eq(solve("abcde", 7), "b");
+
+[solve(string, start_pos + idx - 1) for idx in 0..pass_len].join("").print;
+[solve(string, 100000000000000 + start_pos + idx - 1) for idx in 0..pass_len].join("").print;
