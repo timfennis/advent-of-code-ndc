@@ -1,0 +1,150 @@
+let input = read_stdin().lines.map(list);
+
+let con_map = %{
+    "|": %{(1, 0), (-1, 0)},
+    "-": %{(0, 1), (0, -1)},
+    "F": %{(1, 0), (0, 1)},
+    "J": %{(-1, 0), (0, -1)},
+    "7": %{(1, 0), (0, -1)},
+    "L": %{(-1, 0), (0, 1)},
+};
+
+fn score(input) {
+    let cm = %{:0, "|": 2, "-": 3, "F": 5, "7": 7, "L": 11, "J": 13};
+
+    let score = 0;
+    for r, row in input.enumerate {
+        for c, col in row.enumerate {
+            score += cm[col] * (1 + r + (c * 1000));
+        }
+    }
+
+    score
+}
+
+fn is_correct(input: [String]) {
+    let expected_count = 0;
+    for r, row in input.enumerate {
+        for c, col in row.enumerate {
+            if col == "." {
+                return false;
+            }
+            if col == "#" {
+                continue;
+            }
+
+            expected_count += 1;
+        }
+    }
+    let q = Deque();
+    q.push_back((0, 0));
+    let seen = %{(0, 0)};
+
+    while not q.is_empty {
+        let cr, cc = q.pop_front();
+
+
+        for d in con_map[input[cr][cc]] {
+            let n = (cr, cc) + d;
+            if n not in seen and input[n[0]][n[1]] != "#" {
+                seen.insert(n);
+                q.push_back(n)
+            }
+        }
+    }
+
+    return seen.len == expected_count;
+
+}
+fn deduce(input: [String], p2) {
+    let width = 0..input[0].len;
+    let height = 0..input.len;
+
+    fn test(cur, dir, dot_val) {
+        let (nr, nc) = cur + dir;
+        if nr not in height or nc not in width {
+            // we're off the chart
+            return false;
+        }
+
+        let nb_c = input[nr][nc];
+        if nb_c == "." {
+            return dot_val; // we don't know
+        }
+
+        if nb_c == "#" {
+            return false;
+        }
+
+        return con_map[nb_c].any(fn(cv) => cv + dir == (0, 0));
+    }
+
+    while true {
+        let pre = input.score;
+        // print("LOOP", pre);
+
+        for r, row in input.enumerate {
+            for c, col in row.enumerate {
+                // only if not known
+                if col != "." {
+                    continue;
+                }
+
+                for dot_val in [false, true] {
+                    let v = [(1, 0), (-1, 0), (0, 1), (0, -1)].filter(fn(x) => test((r, c), x, dot_val)).set;
+
+                    let entry = con_map.filter(fn(x) => x[1].is_subset(v));
+
+                    if entry.len == 1 {
+                        let char, _ = entry.first;
+                        input[r][c] = char;
+                    }
+                }
+                // print(r, c, col, v);
+            }
+        }
+
+        // no changes
+        if input.score == pre {
+            break;
+        }
+    }
+
+    if p2 {
+        for r, row in input.enumerate {
+            for c, col in row.enumerate {
+
+                // Which connections are open
+                let v = [(1, 0), (-1, 0), (0, 1), (0, -1)].filter(fn(x) => test((r, c), x, false)).set;
+
+                // Which are possible
+                let entries = con_map.filter(fn(x) => x[1].is_subset(v));
+
+                for char, _ in entries {
+                    let next = deepcopy(input);
+                    next[r][c] = char;
+                    if next.deduce(true).is_correct {
+                        return next;
+                    }
+                }
+            }
+        }
+    }
+
+    return input;
+}
+// ".7.
+// ...
+// .|.".deduce.print;
+
+"..........
+.|.F..|...
+..|....-..
+...L.F-..J
+L...#...-.
+.....-...|
+..7#L..|..
+|.........
+..||..-.-.
+..........".lines.deduce(true).unlines.print;
+
