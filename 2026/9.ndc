@@ -1,4 +1,4 @@
-let input = read_stdin().lines.map(list);
+let input = read_stdin().lines;
 
 let con_map = %{
     "|": %{(1, 0), (-1, 0)},
@@ -43,7 +43,6 @@ fn is_correct(input: [String]) {
     while not q.is_empty {
         let cr, cc = q.pop_front();
 
-
         for d in con_map[input[cr][cc]] {
             let n = (cr, cc) + d;
             if n not in seen and input[n[0]][n[1]] != "#" {
@@ -54,8 +53,13 @@ fn is_correct(input: [String]) {
     }
 
     return seen.len == expected_count;
-
 }
+
+let MUST_CONNECT = 1;
+let CAN_CONNECT = 2;
+// There cannot be a connection in this direction
+let NO_CONNECT = 3;
+
 fn deduce(input: [String], p2) {
     let width = 0..input[0].len;
     let height = 0..input.len;
@@ -90,10 +94,17 @@ fn deduce(input: [String], p2) {
                     continue;
                 }
 
+
                 for dot_val in [false, true] {
                     let v = [(1, 0), (-1, 0), (0, 1), (0, -1)].filter(fn(x) => test((r, c), x, dot_val)).set;
 
                     let entry = con_map.filter(fn(x) => x[1].is_subset(v));
+
+                    if r == 5 and c == 2 {
+                        print("-------");
+                        print(v);
+                        print(dot_val, entry);
+                    }
 
                     if entry.len == 1 {
                         let char, _ = entry.first;
@@ -111,40 +122,27 @@ fn deduce(input: [String], p2) {
     }
 
     if p2 {
+        let options = [];
         for r, row in input.enumerate {
             for c, col in row.enumerate {
-
+                if col != "." {
+                    continue;
+                }
                 // Which connections are open
-                let v = [(1, 0), (-1, 0), (0, 1), (0, -1)].filter(fn(x) => test((r, c), x, false)).set;
+                let v = [(1, 0), (-1, 0), (0, 1), (0, -1)].filter(fn(x) => test((r, c), x, true)).set;
 
                 // Which are possible
                 let entries = con_map.filter(fn(x) => x[1].is_subset(v));
 
-                for char, _ in entries {
-                    let next = deepcopy(input);
-                    next[r][c] = char;
-                    if next.deduce(true).is_correct {
-                        return next;
-                    }
-                }
+                for char, _ in entries {}
             }
         }
     }
 
     return input;
 }
-// ".7.
-// ...
-// .|.".deduce.print;
 
-"..........
-.|.F..|...
-..|....-..
-...L.F-..J
-L...#...-.
-.....-...|
-..7#L..|..
-|.........
-..||..-.-.
-..........".lines.deduce(true).unlines.print;
+let solved = input.deduce(true);
 
+solved.unlines.print;
+solved.score.print;
