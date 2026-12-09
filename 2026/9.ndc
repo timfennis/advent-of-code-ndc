@@ -1,5 +1,5 @@
 let input = read_stdin().lines;
-
+let nb4 = [(1, 0), (-1, 0), (0, 1), (0, -1)];
 let con_map = %{
     "|": %{(1, 0), (-1, 0)},
     "-": %{(0, 1), (0, -1)},
@@ -8,6 +8,8 @@ let con_map = %{
     "7": %{(1, 0), (0, -1)},
     "L": %{(-1, 0), (0, 1)},
 };
+
+let expected_loop_len = input.map(fn(line) => line.count(fn(c) => c != "#")).sum;
 
 fn score(input) {
     let cm = %{:0, "|": 2, "-": 3, "F": 5, "7": 7, "L": 11, "J": 13};
@@ -22,65 +24,69 @@ fn score(input) {
     score
 }
 
-fn is_correct(input: [String]) {
-    let expected_count = 0;
-    for r, row in input.enumerate {
-        for c, col in row.enumerate {
-            if col == "." {
-                return false;
-            }
-            if col == "#" {
-                continue;
-            }
-
-            expected_count += 1;
-        }
-    }
+fn get_loop_len(input: [String], start) {
     let q = Deque();
-    q.push_back((0, 0));
-    let seen = %{(0, 0)};
+    q.push_back(start);
+    let seen = %{start};
 
     while not q.is_empty {
         let cr, cc = q.pop_front();
 
         for d in con_map[input[cr][cc]] {
             let n = (cr, cc) + d;
-            if n not in seen and input[n[0]][n[1]] != "#" {
+            let connecting_char = input[n[0]][n[1]];
+
+            // if the loop is open it can still be valid
+            if connecting_char == "." {
+                return None;
+            }
+
+            if connecting_char in con_map.keys and n not in seen {
                 seen.insert(n);
                 q.push_back(n)
             }
         }
     }
 
-    return seen.len == expected_count;
+    return Some(seen.len);
 }
 
-let MUST_CONNECT = 1;
-let CAN_CONNECT = 2;
+// There must be a connection in this direction
+let MUST_CONNECT = 0;
+// There can be a connection in this direction
+let CAN_CONNECT = 1;
 // There cannot be a connection in this direction
-let NO_CONNECT = 3;
+let NO_CONNECT = 2;
 
-fn deduce(input: [String], p2) {
+let impossible = %{};
+
+fn solve_puzzle(input: [String], p2) {
     let width = 0..input[0].len;
     let height = 0..input.len;
+    let recurse = false;
 
-    fn test(cur, dir, dot_val) {
+    fn test(cur, dir) {
         let (nr, nc) = cur + dir;
         if nr not in height or nc not in width {
             // we're off the chart
-            return false;
+            return NO_CONNECT;
         }
 
         let nb_c = input[nr][nc];
         if nb_c == "." {
-            return dot_val; // we don't know
+            // We are neighbouring a '.' which means we could connect in this direction
+            return CAN_CONNECT;
+        } else if nb_c == "#" {
+            // We neighbour a '#' which means there cannot be a connection in this direction
+            return NO_CONNECT;
         }
 
-        if nb_c == "#" {
-            return false;
+        // Test if there is a link with a neighbouring trace
+        if con_map[nb_c].any(fn(cv) => cv + dir == (0, 0)) {
+            return MUST_CONNECT;
+        } else {
+            return NO_CONNECT;
         }
-
-        return con_map[nb_c].any(fn(cv) => cv + dir == (0, 0));
     }
 
     while true {
@@ -94,24 +100,55 @@ fn deduce(input: [String], p2) {
                     continue;
                 }
 
+                let options = nb4.map(fn(x) => (x, test((r, c), x)));
 
-                for dot_val in [false, true] {
-                    let v = [(1, 0), (-1, 0), (0, 1), (0, -1)].filter(fn(x) => test((r, c), x, dot_val)).set;
+                // Forced connection in 2 directions
+                let forced_directions = options.filter(fn(x) => x[1] == MUST_CONNECT);
+                let possible_directions = options.filter(fn(x) => x[1] != NO_CONNECT);
 
-                    let entry = con_map.filter(fn(x) => x[1].is_subset(v));
+                let forced = forced_directions.map(first).set;
+                let possible = possible_directions.map(first).set;
 
-                    if r == 5 and c == 2 {
-                        print("-------");
-                        print(v);
-                        print(dot_val, entry);
+                // con_map.filter(fn(x) => x[1])
+                let real_options = con_map.filter(fn(x) => forced.is_subset(x[1]));
+                real_options = real_options.filter(fn(x) => x[1].is_subset(possible));
+
+                if real_options.len == 1 {
+                    input[r][c] = real_options[0][0];
+                } else if real_options.len == 0 {
+                    panic("This should never happen?");
+                } else if p2 {
+                    let final_opts = real_options.map(first);
+                    for opt, _ in real_options {
+                        input[r][c] = opt;
+
+                        for nr, nc in nb4.map(fn(x) => x + (r, c)) {
+                            if nr in height and nc in width and input[nr][nc] == "." {
+                                let options2 = nb4.map(fn(x) => (x, test((nr, nc), x))).filter(
+                                    fn(x) => x[1] == MUST_CONNECT,
+                                ).map(first).set;
+                                let options2 = con_map.filter(fn(x) => options2.is_subset(x[1]));
+
+                                if options2.len == 1 {
+                                    input[nr][nc] = options2[0][0];
+                                    let loop_len = input.get_loop_len((nr, nc));
+                                    input[nr][nc] = ".";
+
+                                    if loop_len.is_some and loop_len.unwrap < expected_loop_len {
+                                        final_opts.remove_element(opt);
+                                        break;
+                                    }
+                                }
+                            }
+                        }
+
+                        input[r][c] = ".";
                     }
 
-                    if entry.len == 1 {
-                        let char, _ = entry.first;
-                        input[r][c] = char;
+                    if final_opts.len == 1 {
+                        input[r][c] = final_opts[0];
                     }
                 }
-                // print(r, c, col, v);
             }
         }
 
@@ -121,28 +158,11 @@ fn deduce(input: [String], p2) {
         }
     }
 
-    if p2 {
-        let options = [];
-        for r, row in input.enumerate {
-            for c, col in row.enumerate {
-                if col != "." {
-                    continue;
-                }
-                // Which connections are open
-                let v = [(1, 0), (-1, 0), (0, 1), (0, -1)].filter(fn(x) => test((r, c), x, true)).set;
-
-                // Which are possible
-                let entries = con_map.filter(fn(x) => x[1].is_subset(v));
-
-                for char, _ in entries {}
-            }
-        }
-    }
-
-    return input;
+    return input.score;
 }
 
-let solved = input.deduce(true);
-
-solved.unlines.print;
-solved.score.print;
+input.solve_puzzle(false).print;
+input.solve_puzzle(true).print;
+// print(input.unlines);
+// print(solved);
+// print("WANT", 2663193);
