@@ -23,7 +23,6 @@ for group in input.paragraphs {
 
     let lookup = %{};
     for destination in end {
-
         let q = Deque();
         // start at the end
         q.push_back((destination, 0));
@@ -50,52 +49,17 @@ for group in input.paragraphs {
         }
     }
 
-    // fn bfs() {
-
-    //     fn cost(a) => a.map(fn(x) => lookup[x]).sum
-    //     fn worst(a) => a.map(fn(x) => lookup[x]).max
-
-    //     let q = Deque();
-    //     q.push_back((start, 0));
-
-    //     let seen = %{};
-    //     seen[start] = 0;
-
-    //     while not q.is_empty() {
-    //         let points, depth = q.pop_front();
-
-
-    //         for dir in nb4 {
-    //             let next = points.clone;
-    //             for idx in (0..next.len) {
-    //                 if next[idx] != end[idx] and (next[idx] + dir) not in walls {
-    //                     next[idx] += dir;
-    //                 }
-    //             }
-    //         }
-    //     }
-    // }
-
     fn a_star() {
-        fn cost(a) => a.map(fn(x) => lookup[x]).sum
         fn worst(a) => a.map(fn(x) => lookup[x]).max
 
         let q = MinHeap();
-        q.push((cost(start), 0, start));
+        q.push((worst(start) + 0, 0, start));
 
         let seen = %{};
         seen[start] = 0;
 
-        let i = 0;
-
-        let best = 1000;
         while not q.is_empty {
-            i += 1;
             let _, depth, points = q.pop();
-
-            if depth + worst(points) > best {
-                continue;
-            }
 
             for dir in nb4 {
                 let next = points.clone;
@@ -111,36 +75,22 @@ for group in input.paragraphs {
                 }
 
                 if next == end {
-                    best min= depth + 1;
-                    continue;
-                }
-
-                if depth + worst(next) >= best {
-                    continue;
+                    return depth + 1;
                 }
 
                 if next not in seen or seen[next] > (depth + 1) {
                     seen[next] = depth + 1;
-                    q.push((cost(next), depth + 1, next));
+                    q.push((worst(next) + depth + 1, depth + 1, next));
                 }
             }
         }
 
-        // print(start.len, best);
-        return best;
+        panic("no solution");
     }
 
     p1 *= start.map(fn(x) => lookup[x]).sum;
     p2 *= a_star();
 }
-// 9957843000
-// 890443008
+
 print(p1);
 print(p2);
-
-// 4 -> 26
-// 5 -> 32
-// 3 -> 84
-// 2 -> 411
-// 12 -> 24??
-// 718099200 is wrong (probably too high still??)
