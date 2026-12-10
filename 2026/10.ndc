@@ -1,0 +1,146 @@
+let input = read_stdin();
+let nb4 = [(1, 0), (0, 1), (-1, 0), (0, -1)];
+
+let p1 = 1;
+let p2 = 1;
+
+for group in input.paragraphs {
+    let walls = %{};
+    let start = [];
+    let end = [];
+
+    for r, row in group.lines.enumerate {
+        for c, char in row.enumerate {
+            if char == "#" {
+                walls.insert((r, c));
+            } else if char == "@" {
+                start.push((r, c));
+            } else if char == "S" {
+                end.push((r, c));
+            }
+        }
+    }
+
+    let lookup = %{};
+    for destination in end {
+
+        let q = Deque();
+        // start at the end
+        q.push_back((destination, 0));
+
+        lookup[destination] = 0; // distance to the end
+
+        while not q.is_empty {
+            let pos, depth = q.pop_front();
+
+            for dir in nb4 {
+                let next = pos + dir;
+
+                if next in walls {
+                    continue;
+                }
+
+                if next in lookup and lookup[next] < depth + 1 {
+                    continue;
+                }
+
+                q.push_back((next, depth + 1));
+                lookup[next] = depth + 1;
+            }
+        }
+    }
+
+    // fn bfs() {
+
+    //     fn cost(a) => a.map(fn(x) => lookup[x]).sum
+    //     fn worst(a) => a.map(fn(x) => lookup[x]).max
+
+    //     let q = Deque();
+    //     q.push_back((start, 0));
+
+    //     let seen = %{};
+    //     seen[start] = 0;
+
+    //     while not q.is_empty() {
+    //         let points, depth = q.pop_front();
+
+
+    //         for dir in nb4 {
+    //             let next = points.clone;
+    //             for idx in (0..next.len) {
+    //                 if next[idx] != end[idx] and (next[idx] + dir) not in walls {
+    //                     next[idx] += dir;
+    //                 }
+    //             }
+    //         }
+    //     }
+    // }
+
+    fn a_star() {
+        fn cost(a) => a.map(fn(x) => lookup[x]).sum
+        fn worst(a) => a.map(fn(x) => lookup[x]).max
+
+        let q = MinHeap();
+        q.push((cost(start), 0, start));
+
+        let seen = %{};
+        seen[start] = 0;
+
+        let i = 0;
+
+        let best = 1000;
+        while not q.is_empty {
+            i += 1;
+            let _, depth, points = q.pop();
+
+            if depth + worst(points) > best {
+                continue;
+            }
+
+            for dir in nb4 {
+                let next = points.clone;
+                for idx in (0..next.len) {
+                    if next[idx] != end[idx] and (next[idx] + dir) not in walls {
+                        next[idx] += dir;
+                    }
+                }
+
+                // moving in this direction is pointless for all candidates
+                if next == points {
+                    continue;
+                }
+
+                if next == end {
+                    best min= depth + 1;
+                    continue;
+                }
+
+                if depth + worst(next) >= best {
+                    continue;
+                }
+
+                if next not in seen or seen[next] > (depth + 1) {
+                    seen[next] = depth + 1;
+                    q.push((cost(next), depth + 1, next));
+                }
+            }
+        }
+
+        // print(start.len, best);
+        return best;
+    }
+
+    p1 *= start.map(fn(x) => lookup[x]).sum;
+    p2 *= a_star();
+}
+// 9957843000
+// 890443008
+print(p1);
+print(p2);
+
+// 4 -> 26
+// 5 -> 32
+// 3 -> 84
+// 2 -> 411
+// 12 -> 24??
+// 718099200 is wrong (probably too high still??)
