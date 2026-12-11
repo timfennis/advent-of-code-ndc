@@ -1,0 +1,55 @@
+let input = read_stdin();
+
+fn solve(acc) {
+
+    fn cond(acc, parts) {
+        if parts.len <= 3 {
+            return true;
+        }
+        // parts[4];
+        if parts[5] == ">" {
+            return acc > int(parts[6]);
+        } else {
+            assert_eq(parts[5], "<");
+            return acc < int(parts[6]);
+        }
+
+        panic(parts.join(", "));
+    }
+    for line in input.lines() {
+        let parts = line.split()[2..];
+
+        if parts[0] == "acc" {
+            if parts[1] == "-" {
+                if cond(acc, parts) {
+                    acc -= int(parts[2]);
+                }
+            } else {
+                assert_eq(parts[1], "+");
+                if cond(acc, parts) {
+                    acc += int(parts[2]);
+                }
+            }
+        } else {
+            if parts[1] == "-" {
+                if cond(acc, parts) {
+                    acc = int(parts[0]) - acc;
+                }
+            } else {
+                assert_eq(parts[1], "+");
+                if cond(acc, parts) {
+                    acc = int(parts[0]) + acc;
+                }
+            }
+        }
+    }
+
+    return acc;
+}
+
+for i in (1..) {
+    let o = solve(i);
+    if o == 2026 {
+        print(i, o);
+    }
+}
