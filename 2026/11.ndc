@@ -1,0 +1,58 @@
+let input = read_stdin();
+let instructions = [];
+
+fn parse_condition(acc: Int, parts) {
+    if parts.len <= 3 {
+        return None;
+    }
+    // parts[4];
+    if parts[5] == ">" {
+        return Some(fn(acc: Int) => acc > int(parts[6]));
+    } else {
+        assert_eq(parts[5], "<");
+        return Some(fn(acc: Int) => acc < int(parts[6]));
+    }
+}
+
+let operations = [];
+let acc = 0;
+
+for line in input.lines() {
+    let parts = line.split()[2..];
+
+    if parts[0] == "acc" {
+        if parts[1] == "-" {
+            operations.push((fn(acc: SymInt) => acc - int(parts[2]), parse_condition(acc, parts)));
+        } else {
+            assert_eq(parts[1], "+");
+            operations.push((fn(acc) => acc + int(parts[2]), parse_condition(acc, parts)))
+        }
+    } else {
+        if parts[1] == "-" {
+            operations.push((fn(acc) => int(parts[0]) - acc, parse_condition(acc, parts)));
+        } else {
+            panic("never happens");
+            // assert_eq(parts[1], "+");
+            // if cond(acc, parts) {
+            //     acc = int(parts[0]) + acc;
+            // }
+        }
+    }
+}
+
+fn solve(acc, operations_remaining) {
+    if operations_remaining.len == 0 {
+        panic("done");
+    }
+
+    let op, cond = operations_remaining.first;
+
+    // if there is no condition we can just apply
+    if cond.is_none {
+
+
+    }
+}
+
+solve(2026, operations.reversed);
+
