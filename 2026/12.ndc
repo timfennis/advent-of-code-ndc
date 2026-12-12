@@ -31,17 +31,9 @@ fn dir_to_side(dir: (Int, Int)) -> (Int, Int) {
     }
 }
 
-fn side_name(side) {
-    if side == left { "left" }
-    else if side == right { "right" }
-    else if side == top { "top" }
-    else if side == bottom { "bottom" }
-    else { panic("no possible: " <>  side) }
-}
-
 fn end_up_side(dir: (Int, Int)) => (-dir).dir_to_side
 
-pure fn solve(room_name: String, start: (Int, Int), start_side: (Int, Int), dest: (Int, Int), dest_side: (Int, Int), exp: Int) -> Option<Int> {
+pure fn solve(room_name: String, start: (Int, Int), dest: (Int, Int), exp: Int) -> Option<Int> {
     let room = get_map(room_name, exp);
     if exp == 0 {
 
@@ -83,8 +75,8 @@ pure fn solve(room_name: String, start: (Int, Int), start_side: (Int, Int), dest
     } else {
         // solve recursive
         let queue = MinHeap();
-        queue.push((0, start, start_side));
-        let seen = %{(start, start_side): 0};
+        queue.push((0, start, start));
+        let seen = %{(start, start): 0};
 
         while not queue.is_empty() {
             //  cur_pos: is the position in the coordinate system of the current room
@@ -93,14 +85,14 @@ pure fn solve(room_name: String, start: (Int, Int), start_side: (Int, Int), dest
             let in_room = room[cur_pos[0]][cur_pos[1]];
 
             // If we're in the final room
-            if cur_pos == dest and side == dest_side {
+            if cur_pos == dest and side == dest {
                 return Some(cost);
             }
 
             if cur_pos == dest {
-                let cc = solve(in_room, side, side, dest_side, dest_side, exp - 1);
+                let cc = solve(in_room, side, dest,  exp - 1);
                 if cc.is_some() {
-                    queue.push((cost + cc.unwrap, cur_pos, dest_side));
+                    queue.push((cost + cc.unwrap, cur_pos, dest));
                     continue;
                 }
             }
@@ -124,7 +116,7 @@ pure fn solve(room_name: String, start: (Int, Int), start_side: (Int, Int), dest
                 }
 
                 // this is the cost to get from this room to the border of the next room
-                let step_cost = solve(in_room, side, side, new_side, new_side, exp - 1);
+                let step_cost = solve(in_room, side, new_side, exp - 1);
 
                 if step_cost.is_some  {
 
@@ -142,22 +134,8 @@ pure fn solve(room_name: String, start: (Int, Int), start_side: (Int, Int), dest
 
         return None;
     }
-
-    panic("What do ");
 }
 
 // Solve map T left to right with 8 expansions
 
-let best = Number(Inf);
-
-for sr in height {
-    for er in height {
-        let new = solve("T", (sr, 0), left, (er, width.last), right, 9);
-        if new.is_some() {
-
-            best min= Number(new.unwrap);
-        }
-    }
-}
-
-print(best);
+print(solve("T", left, right, 9).unwrap);
