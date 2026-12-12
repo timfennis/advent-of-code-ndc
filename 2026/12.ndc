@@ -1,48 +1,163 @@
 let nb4 = [(1, 0), (-1, 0), (0, -1), (0, 1)];
 let rooms = read_stdin().split("\n\n\n").map(fn(room) => room.split("\n\n"));
 
-let recursive_maps = %{name[6]: rec.lines for name, rec, mund in rooms };
-let mundane_maps = %{name[6]: mund.lines for name, _, mund in rooms };
+let recursive_maps = %{name[6]: rec.lines for name, rec, mund in rooms};
+let mundane_maps = %{name[6]: mund.lines for name, _, mund in rooms};
 
 let mm = mundane_maps.values.first;
 let width = 0..mm.first.len;
 let height = 0..mm.len;
 
 let top = (0, mm.first.locate("."));
-let bottom = (mm.len, mm.last.locate("."));
+let bottom = (mm.len - 1, mm.last.locate("."));
 let left = (mm.locate(fn(x) => x.starts_with(".")), 0);
-let right = (mm.locate(fn(x) => x.ends_with(".")), mm.first.len);
+let right = (mm.locate(fn(x) => x.ends_with(".")), mm.first.len - 1);
 
-fn solve(room: [String], from, to, exp: Int) {
+fn get_map(name: String, depth: Int) {
+    if depth == 0 { mundane_maps[name] } else { recursive_maps[name] }
+}
+
+fn dir_to_side(dir: (Int, Int)) -> (Int, Int) {
+    if dir == (0, 1) {
+        right
+    } else if dir == (0, -1) {
+        left
+    } else if dir == (1, 0) {
+        bottom
+    } else if dir == (-1, 0) {
+        top
+    } else {
+        panic("no possible");
+    }
+}
+
+fn side_name(side) {
+    if side == left { "left" }
+    else if side == right { "right" }
+    else if side == top { "top" }
+    else if side == bottom { "bottom" }
+    else { panic("no possible: " <>  side) }
+}
+
+fn end_up_side(dir: (Int, Int)) => (-dir).dir_to_side
+
+pure fn solve(room_name: String, start: (Int, Int), start_side: (Int, Int), dest: (Int, Int), dest_side: (Int, Int), exp: Int) -> Option<Int> {
+    let room = get_map(room_name, exp);
     if exp == 0 {
-        // solve mundaine
+
+        if room[start[0]][start[1]] == "#" {
+            return None;
+        }
+        let queue = Deque();
+        queue.push_back((start, 0));
+
+        let seen = %{};
+        seen.insert(start);
+
+        while not queue.is_empty() {
+            let cur, depth = queue.pop_front();
+
+            for d in nb4 {
+                let next = cur + d;
+
+                if next[0] in height and next[1] in width {
+                    if room[next[0]][next[1]] == "#" {
+                        continue;
+                    }
+                    if next == dest {
+                        // print("returning", start, dest, depth + 1);
+                        return Some(depth + 1);
+                    }
+
+                    if next in seen {
+                        continue;
+                    }
+
+                    queue.push_back((next, depth + 1));
+                    seen.insert(next);
+                }
+            }
+        }
+
+        return None;
     } else {
         // solve recursive
         let queue = MinHeap();
-        for start_loc in [(r, 0) for r in 0..room.len] {
-            queue.push((0, start_loc, left));
-        }
+        queue.push((0, start, start_side));
+        let seen = %{(start, start_side): 0};
 
         while not queue.is_empty() {
+            //  cur_pos: is the position in the coordinate system of the current room
+            //
             let cost, cur_pos, side = queue.pop();
+            let in_room = room[cur_pos[0]][cur_pos[1]];
+
+            // If we're in the final room
+            if cur_pos == dest and side == dest_side {
+                return Some(cost);
+            }
+
+            if cur_pos == dest {
+                let cc = solve(in_room, side, side, dest_side, dest_side, exp - 1);
+                if cc.is_some() {
+                    queue.push((cost + cc.unwrap, cur_pos, dest_side));
+                    continue;
+                }
+            }
 
             for d in nb4 {
                 let next = cur_pos + d;
+
                 if next[0] not in height or next[1] not in width {
                     continue; // off the grid
                 }
 
-                let in_room = room[cur_pos[0]][cur_pos[1]];
-                panic(in_room);
+                // we are at `side` in room `in_room`
+                // we want to move into direction `d` so we have to solve how to get from `side` to `d` in our current room
 
+                // For instance if we're going in the UP direction this results in `top` which holds the coordinates of the top cell.
+                let new_side = dir_to_side(d);
 
+                if side == new_side {
+                    // We're on the left side and the direction is making us go left, this is backtracking
+                    continue;
+                }
 
+                // this is the cost to get from this room to the border of the next room
+                let step_cost = solve(in_room, side, side, new_side, new_side, exp - 1);
+
+                if step_cost.is_some  {
+
+                    let cost = step_cost.unwrap() + cost + 1;
+                    let next_side = end_up_side(d);
+                    if (next, next_side) not in seen or seen[next, next_side] > cost {
+
+                        // now we end up on the new side of next
+                        queue.push((cost, next, next_side));
+                        seen[next, next_side] =  cost;
+                    }
+                }
             }
         }
 
+        return None;
     }
+
+    panic("What do ");
 }
 
 // Solve map T left to right with 8 expansions
-recursive_maps["T"].solve(left, right, 8).print;
 
+let best = Number(Inf);
+
+for sr in height {
+    for er in height {
+        let new = solve("T", (sr, 0), left, (er, width.last), right, 9);
+        if new.is_some() {
+
+            best min= Number(new.unwrap);
+        }
+    }
+}
+
+print(best);
