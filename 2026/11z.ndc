@@ -1,0 +1,88 @@
+let input = read_stdin();
+
+fn solve_part2() {
+    let acc = int_var("acc");
+
+    fn cond(acc: SymInt, op: SymInt, parts) {
+        if parts.len <= 3 {
+            return op;
+        }
+        // parts[4];
+        if parts[5] == ">" {
+            return ite(acc > int(parts[6]), op, acc);
+        } else {
+            assert_eq(parts[5], "<");
+            return ite(acc < int(parts[6]), op, acc);
+        }
+
+        panic(parts.join(", "));
+    }
+
+    let constraints = [];
+    let last_var = acc;
+    for step, line in input.lines.enumerate {
+        let parts = line.split()[2..];
+
+        let new_var = int_var("acc_" <> step);
+
+        if parts[0] == "acc" {
+            if parts[1] == "-" {
+                constraints.push(new_var == cond(last_var, last_var - int(parts[2]), parts))
+                // constraints.push(cond(acc, acc - int(parts[2]), parts));
+            } else {
+                assert_eq(parts[1], "+");
+                constraints.push(new_var == cond(last_var, last_var + int(parts[2]), parts))
+                // constraints.push(cond(acc, acc + int(parts[2]), parts));
+            }
+        } else {
+            if parts[1] == "-" {
+                constraints.push(new_var == cond(last_var, int(parts[0]) - last_var, parts))
+                // constraints.push(cond(acc, int(parts[0]) - acc, parts));
+            } else {
+                panic("this doesn't happen");
+            }
+        }
+
+        last_var = new_var;
+    }
+
+    // constraints.push(last_var == 2026);
+    let answers = [];
+    let min_sol = minimize(acc, constraints ++ [last_var == 2026]).unwrap[acc];
+    let max_sol = maximize(acc, constraints ++ [last_var == 2026]).unwrap[acc];
+
+    // loop
+    let ranges = [];
+    let cur_min = min_sol;
+    let cur_max = max_sol;
+    while true {
+        let cur_range = min_sol..max_sol;
+        let model = minimize(acc, constraints ++ [acc > cur_min, acc < cur_max, last_var != 2026]);
+        if model.is_some() {
+            let not_in_range = model.unwrap()[acc];
+            ranges.push(cur_min..not_in_range);
+            print("RANGE", cur_min..not_in_range);
+            cur_min = minimize(acc, constraints ++ [acc > not_in_range, acc <= cur_max, last_var == 2026]).unwrap()[acc];
+            print("SUBTOTAL", ranges.len, ranges.map(fn(r) => r.len).sum);
+            // continue
+        } else {
+            return ranges ++ [cur_min..=cur_max];
+        }
+    }
+
+    // let m = solve(constraints);
+    // while m.is_some() {
+    //     let ans = m.unwrap()[acc];
+    //     answers.push(ans)
+    //     constraints.push(acc != ans);
+    //     m = solve(constraints);
+    //     print(answers.len, ans);
+    // }
+
+    // return answers;
+}
+
+solve_part2().map(fn(r) => r.len).sum.print;
+
+
+

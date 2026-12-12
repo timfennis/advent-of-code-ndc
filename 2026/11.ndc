@@ -1,58 +1,96 @@
 let input = read_stdin();
-let instructions = [];
 
-fn parse_condition(acc: Int, parts) {
-    if parts.len <= 3 {
-        return None;
-    }
-    // parts[4];
-    if parts[5] == ">" {
-        return Some(fn(acc: Int) => acc > int(parts[6]));
+let ranges = [2026..=2026];
+
+fn identity(x) => x
+fn subtract(range: Range, amount) => (range.first - amount)..=(range.last - amount)
+fn subtract_from(range: Range, amount) => (amount - range.last)..=(amount - range.first)
+fn add(range: Range, amount) => (range.first + amount)..=(range.last + amount)
+
+fn op_and_cap_lo(range: Range, op, cap) {
+    let moved = op(range);
+    let lo, hi = moved.first, moved.last;
+    max(cap, lo)..=hi
+}
+
+fn op_and_cap_hi(range: Range, op, cap) {
+    let moved = op(range);
+    let lo, hi = moved.first, moved.last;
+    lo..=min(cap, hi)
+}
+
+fn create_operation(parts) {
+    // acc = acc + -359
+    if parts[2] == "acc" {
+        assert_eq(parts[3], "+");
+        fn(r) => r.subtract(int(parts[4]))
+    } else if parts[4] == "acc" {
+        assert_eq(parts[3], "-");
+        fn(r) => r.subtract_from(int(parts[2]))
     } else {
-        assert_eq(parts[5], "<");
-        return Some(fn(acc: Int) => acc < int(parts[6]));
+        panic("this should never happen");
     }
 }
 
-let operations = [];
-let acc = 0;
+fn clean_up_ranges(ranges: [Range]) {
+    if ranges.len < 2 { return ranges; }
+    ranges filter= fn(x: Range) => not x.is_empty;
+    ranges.sort_by_key(fn(x) => (x.first, x.last));
 
-for line in input.lines() {
-    let parts = line.split()[2..];
+    let out = [];
+    let c_lo, c_hi = ranges[0].first, ranges[0].last;
+    for range in ranges[1..] {
+        let n_lo, n_hi = range.first, range.last;
 
-    if parts[0] == "acc" {
-        if parts[1] == "-" {
-            operations.push((fn(acc: SymInt) => acc - int(parts[2]), parse_condition(acc, parts)));
+        if n_lo > c_hi + 1 {
+            out.push(c_lo..=c_hi);
+            c_lo = n_lo;
+            c_hi = n_hi;
         } else {
-            assert_eq(parts[1], "+");
-            operations.push((fn(acc) => acc + int(parts[2]), parse_condition(acc, parts)))
+            // Ranges touch or overlap
+            c_hi = n_hi;
+        }
+    }
+
+    out.push(c_lo..=c_hi);
+
+    out
+}
+
+for line in input.lines.reversed {
+    // print("---------------------------------");
+    // print("RANGES:", ranges)
+    // print("LINE:", line);
+    let parts = line.split();
+    if "if" in line {
+        // First time we hit this branch the line is this:
+        // acc = acc + 1 if acc < 1911
+        // The range we currently have is 1911..=1911
+        // We should split 1911..=1911 according to this if condition
+        // for values <= 1911 we apply the shift
+        // for values >= 1911 we do nothing
+        // if the range had been 1000..=2000 this would turn it into
+        // 1000..=1911 shifted down by -1 into 999..=1910
+        // 1911..=2000 stays the way it is.
+
+        let cap = int(parts[8]);
+        let operation = create_operation(parts);
+
+        if parts[7] == "<" {
+            let a = [range.op_and_cap_lo(identity, cap) for range in ranges];
+            let b = [range.op_and_cap_hi(operation, cap - 1) for range in ranges];
+            ranges = a ++ b;
+        } else {
+            assert_eq(parts[7], ">");
+            let a = [range.op_and_cap_lo(operation, cap + 1) for range in ranges];
+            let b = [range.op_and_cap_hi(identity, cap) for range in ranges];
+            ranges = a ++ b;
         }
     } else {
-        if parts[1] == "-" {
-            operations.push((fn(acc) => int(parts[0]) - acc, parse_condition(acc, parts)));
-        } else {
-            panic("never happens");
-            // assert_eq(parts[1], "+");
-            // if cond(acc, parts) {
-            //     acc = int(parts[0]) + acc;
-            // }
-        }
+        ranges = [create_operation(parts)(range) for range in ranges];
     }
+
+    ranges = clean_up_ranges(ranges);
 }
-
-fn solve(acc, operations_remaining) {
-    if operations_remaining.len == 0 {
-        panic("done");
-    }
-
-    let op, cond = operations_remaining.first;
-
-    // if there is no condition we can just apply
-    if cond.is_none {
-
-
-    }
-}
-
-solve(2026, operations.reversed);
-
+print(ranges.unlines);
+print(ranges.map(fn(x) => x.len).sum);

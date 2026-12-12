@@ -1,0 +1,48 @@
+let nb4 = [(1, 0), (-1, 0), (0, -1), (0, 1)];
+let rooms = read_stdin().split("\n\n\n").map(fn(room) => room.split("\n\n"));
+
+let recursive_maps = %{name[6]: rec.lines for name, rec, mund in rooms };
+let mundane_maps = %{name[6]: mund.lines for name, _, mund in rooms };
+
+let mm = mundane_maps.values.first;
+let width = 0..mm.first.len;
+let height = 0..mm.len;
+
+let top = (0, mm.first.locate("."));
+let bottom = (mm.len, mm.last.locate("."));
+let left = (mm.locate(fn(x) => x.starts_with(".")), 0);
+let right = (mm.locate(fn(x) => x.ends_with(".")), mm.first.len);
+
+fn solve(room: [String], from, to, exp: Int) {
+    if exp == 0 {
+        // solve mundaine
+    } else {
+        // solve recursive
+        let queue = MinHeap();
+        for start_loc in [(r, 0) for r in 0..room.len] {
+            queue.push((0, start_loc, left));
+        }
+
+        while not queue.is_empty() {
+            let cost, cur_pos, side = queue.pop();
+
+            for d in nb4 {
+                let next = cur_pos + d;
+                if next[0] not in height or next[1] not in width {
+                    continue; // off the grid
+                }
+
+                let in_room = room[cur_pos[0]][cur_pos[1]];
+                panic(in_room);
+
+
+
+            }
+        }
+
+    }
+}
+
+// Solve map T left to right with 8 expansions
+recursive_maps["T"].solve(left, right, 8).print;
+
